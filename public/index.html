@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P2P Sohbet (Sunucusuz)</title>
+  <style>
+    :root {
+      --bg-app: #0b141a;
+      --bg-panel: #111b21;
+      --bg-header: #202c33;
+      --bg-input-bar: #202c33;
+      --bg-input: #2a3942;
+      --bubble-me: #005c4b;
+      --bubble-other: #202c33;
+      --bubble-system: #182229;
+      --file-card: rgba(0, 0, 0, 0.22);
+      --text-primary: #e9edef;
+      --text-secondary: #8696a0;
+      --accent: #00a884;
+      --accent-hover: #06cf9c;
+      --danger: #ea4335;
+      --tick-color: #53bdeb;
+      --border: #2a3942;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg-app: #efeae2;
+      --bg-panel: #f0f2f5;
+      --bg-header: #008069;
+      --bg-input-bar: #f0f2f5;
+      --bg-input: #ffffff;
+      --bubble-me: #d9fdd3;
+      --bubble-other: #ffffff;
+      --bubble-system: #e1f3fb;
+      --file-card: rgba(0, 0, 0, 0.06);
+      --text-primary: #111b21;
+      --text-secondary: #667781;
+      --accent: #008069;
+      --accent-hover: #00a884;
+      --danger: #d93025;
+      --tick-color: #53bdeb;
+      --border: #d1d7db;
+      --shadow: rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg-panel);
+      color: var(--text-primary);
+    }
+
+    /* Giriş Ekranı */
+    .join-screen {
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: var(--bg-app);
+    }
+
+    .join-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 30px var(--shadow);
+    }
+
+    .join-card h1 {
+      font-size: 1.4rem;
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .join-card p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .my-ip-badge {
+      background: var(--bg-input);
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+    }
+
+    .my-ip-badge strong {
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .join-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Ana P2P Düzeni */
+    .app-shell {
+      display: none;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    .app-shell.active {
+      display: flex;
+    }
+
+    /* Sol Panel: P2P Bağlantılar ve Grup */
+    .sidebar {
+      width: 290px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      background: var(--bg-header);
+      color: #e9edef;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-header h2 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-ip {
+      font-size: 0.78rem;
+      color: #aebac1;
+    }
+
+    [data-theme="light"] .sidebar-ip {
+      color: #d9fdd3;
+    }
+
+    .connect-box {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .connect-box input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .connect-box button {
+      padding: 9px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .peer-list-title {
+      padding: 10px 14px 6px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .peer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .peer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      font-size: 0.86rem;
+    }
+
+    .peer-meta {
+      min-width: 0;
+    }
+
+    .peer-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .peer-ip {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .disconnect-btn {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+
+    .empty-peers {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      padding: 8px 6px;
+      line-height: 1.4;
+    }
+
+    /* Sağ Panel: Sohbet */
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      min-width: 0;
+    }
+
+    .chat-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      color: #e9edef;
+    }
+
+    .room-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .room-status {
+      font-size: 0.78rem;
+      color: #aebac1;
+    }
+
+    [data-theme="light"] .room-status {
+      color: #d9fdd3;
+    }
+
+    .room-status.typing {
+      color: #25d366;
+      font-weight: 500;
+    }
+
+    .theme-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e9edef;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-image: radial-gradient(rgba(134, 150, 160, 0.12) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .system-msg {
+      align-self: center;
+      background: var(--bubble-system);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .msg-row {
+      display: flex;
+      width: 100%;
+    }
+
+    .msg-row.me { justify-content: flex-end; }
+    .msg-row.other { justify-content: flex-start; }
+
+    .bubble {
+      max-width: 72%;
+      padding: 8px 11px 6px;
+      border-radius: 10px;
+      box-shadow: 0 1px 2px var(--shadow);
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .msg-row.me .bubble {
+      background: var(--bubble-me);
+      border-top-right-radius: 2px;
+    }
+
+    .msg-row.other .bubble {
+      background: var(--bubble-other);
+      border-top-left-radius: 2px;
+    }
+
+    .msg-sender {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .msg-row.me .msg-sender { color: #53bdeb; }
+    [data-theme="light"] .msg-row.me .msg-sender { color: #008069; }
+
+    .msg-text {
+      font-size: 0.95rem;
+      line-height: 1.38;
+      white-space: pre-wrap;
+    }
+
+    .msg-image {
+      display: block;
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 8px;
+      margin-top: 2px;
+      cursor: pointer;
+      object-fit: cover;
+    }
+
+    .file-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--file-card);
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .file-details { min-width: 0; flex: 1; }
+    .file-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-size { font-size: 0.74rem; color: var(--text-secondary); }
+    .file-download { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    .ticks { color: var(--tick-color); font-size: 0.76rem; letter-spacing: -2px; padding-right: 2px; }
+
+    .chat-form {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-input-bar);
+      border-top: 1px solid var(--border);
+    }
+
+    .attach-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .chat-form input[type="text"] {
+      flex: 1;
+      padding: 11px 15px;
+      border-radius: 22px;
+      border: none;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Giriş Ekranı -->
+  <div id="joinScreen" class="join-screen">
+    <form id="joinForm" class="join-card">
+      <h1>P2P Sohbet</h1>
+      <p>Sunucusuz, doğrudan IP'den IP'ye mesajlaşma ve dosya paylaşımı.</p>
+      <div class="my-ip-badge">
+        Senin P2P Adresin:<br />
+        <strong id="joinMyIp">Yükleniyor...</strong>
+      </div>
+      <div class="form-group">
+        <label for="usernameInput">Kullanıcı Adın</label>
+        <input id="usernameInput" type="text" placeholder="Örn: Berkay_PC" maxlength="24" required autocomplete="off" />
+      </div>
+      <button type="submit" class="join-btn">P2P Düğümünü Aç</button>
+    </form>
+  </div>
+
+  <!-- Ana Uygulama -->
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>P2P Bağlantılar</h2>
+        <div id="sidebarIp" class="sidebar-ip">IP: ...</div>
+      </div>
+
+      <form id="connectForm" class="connect-box">
+        <input id="peerIpInput" type="text" placeholder="Karşı IP (örn: 10.14.4.144)" autocomplete="off" />
+        <button type="submit">+ Eş (Peer) Bağla</button>
+      </form>
+
+      <div class="peer-list-title">Bağlı Bilgisayarlar (Grup)</div>
+      <div id="peerList" class="peer-list">
+        <div class="empty-peers">Henüz bağlı bilgisayar yok. Karşı bilgisayarın IP'sini yukarı yazıp bağlanabilirsin.</div>
+      </div>
+    </aside>
+
+    <section class="chat-main">
+      <header class="chat-header">
+        <div>
+          <div class="room-title">P2P Grup Sohbeti</div>
+          <div id="roomStatus" class="room-status">0 bilgisayar bağlı</div>
+        </div>
+        <button id="themeBtn" class="theme-btn" type="button">Aydınlık</button>
+      </header>
+
+      <main id="messages" class="messages"></main>
+
+      <form id="chatForm" class="chat-form">
+        <input id="fileInput" type="file" hidden />
+        <button id="attachBtn" type="button" class="attach-btn" title="Dosya veya görsel gönder">📎</button>
+        <input id="messageInput" type="text" placeholder="P2P mesaj yazın..." autocomplete="off" />
+        <button type="submit" class="send-btn" aria-label="Gönder">&#10148;</button>
+      </form>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    const joinScreen = document.getElementById('joinScreen');
+    const joinForm = document.getElementById('joinForm');
+    const joinMyIp = document.getElementById('joinMyIp');
+    const usernameInput = document.getElementById('usernameInput');
+
+    const appShell = document.getElementById('appShell');
+    const sidebarIp = document.getElementById('sidebarIp');
+    const connectForm = document.getElementById('connectForm');
+    const peerIpInput = document.getElementById('peerIpInput');
+    const peerListEl = document.getElementById('peerList');
+
+    const roomStatus = document.getElementById('roomStatus');
+    const messagesEl = document.getElementById('messages');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const themeBtn = document.getElementById('themeBtn');
+    const attachBtn = document.getElementById('attachBtn');
+    const fileInput = document.getElementById('fileInput');
+
+    const MAX_FILE_SIZE = 10 * 1024 * 1024;
+    let connectedPeers = [];
+    let typingUsers = new Set();
+    let typingTimeout = null;
+    let isCurrentlyTyping = false;
+
+    socket.on('node-info', ({ ip, port }) => {
+      joinMyIp.textContent = `${ip}:${port}`;
+      sidebarIp.textContent = `Senin IP: ${ip}:${port}`;
+    });
+
+    themeBtn.addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      themeBtn.textContent = isDark ? 'Karanlık' : 'Aydınlık';
+    });
+
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = usernameInput.value.trim();
+      if (!name) return;
+      socket.emit('set-username', name);
+      joinScreen.style.display = 'none';
+      appShell.classList.add('active');
+      messageInput.focus();
+    });
+
+    connectForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const target = peerIpInput.value.trim();
+      if (!target) return;
+      socket.emit('connect-peer', target);
+      peerIpInput.value = '';
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+      socket.emit('chat-message', text);
+      messageInput.value = '';
+      stopTyping();
+      messageInput.focus();
+    });
+
+    attachBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (file.size > MAX_FILE_SIZE) {
+        alert('Dosya boyutu 10 MB sınırını aşamaz.');
+        fileInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        socket.emit('chat-file', {
+          fileName: file.name,
+          fileType: file.type,
+          fileSize: file.size,
+          dataUrl: reader.result,
+        });
+      };
+      reader.readAsDataURL(file);
+      fileInput.value = '';
+    });
+
+    messageInput.addEventListener('input', () => {
+      if (!isCurrentlyTyping && messageInput.value.trim().length > 0) {
+        isCurrentlyTyping = true;
+        socket.emit('typing', true);
+      }
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(stopTyping, 1200);
+    });
+
+    function stopTyping() {
+      if (isCurrentlyTyping) {
+        isCurrentlyTyping = false;
+        socket.emit('typing', false);
+      }
+      clearTimeout(typingTimeout);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function updateStatusBar() {
+      if (typingUsers.size > 0) {
+        roomStatus.textContent = `${Array.from(typingUsers).join(', ')} yazıyor...`;
+        roomStatus.classList.add('typing');
+      } else {
+        roomStatus.textContent = `${connectedPeers.length} bilgisayar doğrudan bağlı`;
+        roomStatus.classList.remove('typing');
+      }
+    }
+
+    function renderPeerList() {
+      peerListEl.innerHTML = '';
+      if (connectedPeers.length === 0) {
+        peerListEl.innerHTML = '<div class="empty-peers">Henüz bağlı bilgisayar yok. Karşı bilgisayarın IP adresini yazıp bağlanabilirsin.</div>';
+        return;
+      }
+      connectedPeers.forEach((p) => {
+        const item = document.createElement('div');
+        item.className = 'peer-item';
+
+        const meta = document.createElement('div');
+        meta.className = 'peer-meta';
+
+        const name = document.createElement('div');
+        name.className = 'peer-name';
+        name.textContent = p.name;
+
+        const ip = document.createElement('div');
+        ip.className = 'peer-ip';
+        ip.textContent = p.ip;
+
+        meta.appendChild(name);
+        meta.appendChild(ip);
+
+        const btn = document.createElement('button');
+        btn.className = 'disconnect-btn';
+        btn.textContent = 'Kes';
+        btn.onclick = () => socket.emit('disconnect-peer', p.key);
+
+        item.appendChild(meta);
+        item.appendChild(btn);
+        peerListEl.appendChild(item);
+      });
+    }
+
+    function scrollToBottom() {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function appendSystemMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'system-msg';
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      scrollToBottom();
+    }
+
+    function createBubbleBase(msg) {
+      const row = document.createElement('div');
+      row.className = `msg-row ${msg.isMe ? 'me' : 'other'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+
+      const sender = document.createElement('div');
+      sender.className = 'msg-sender';
+      sender.textContent = `${msg.sender} (${msg.senderIp})`;
+      bubble.appendChild(sender);
+
+      return { row, bubble };
+    }
+
+    function appendMeta(bubble, timeText, isMe) {
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      const time = document.createElement('span');
+      time.textContent = timeText;
+      meta.appendChild(time);
+      if (isMe) {
+        const ticks = document.createElement('span');
+        ticks.className = 'ticks';
+        ticks.textContent = '✓✓';
+        meta.appendChild(ticks);
+      }
+      bubble.appendChild(meta);
+    }
+
+    socket.on('peer-list', (list) => {
+      connectedPeers = list;
+      renderPeerList();
+      updateStatusBar();
+    });
+
+    socket.on('system-message', (text) => appendSystemMessage(text));
+
+    socket.on('chat-message', (msg) => {
+      const { row, bubble } = createBubbleBase(msg);
+      const text = document.createElement('div');
+      text.className = 'msg-text';
+      text.textContent = msg.text;
+      bubble.appendChild(text);
+      appendMeta(bubble, msg.time, msg.isMe);
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      scrollToBottom();
+    });
+
+    socket.on('chat-file', (msg) => {
+      const { row, bubble } = createBubbleBase(msg);
+      const isImage =
+        (msg.fileType && msg.fileType.startsWith('image/')) ||
+        /\.(png|jpe?g|gif|webp|bmp)$/i.test(msg.fileName || '');
+
+      if (isImage) {
+        let imgUrl = msg.dataUrl;
+        try {
+          const [header, base64] = msg.dataUrl.split(',');
+          const mime = (header.match(/:(.*?);/) || [])[1] || 'image/png';
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          imgUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        } catch (e) {}
+
+        const link = document.createElement('a');
+        link.href = imgUrl;
+        link.download = msg.fileName;
+        link.target = '_blank';
+
+        const img = document.createElement('img');
+        img.src = imgUrl;
+        img.alt = msg.fileName;
+        img.className = 'msg-image';
+        img.onload = scrollToBottom;
+
+        link.appendChild(img);
+        bubble.appendChild(link);
+      } else {
+        const card = document.createElement('a');
+        card.className = 'file-card';
+        card.href = msg.dataUrl;
+        card.download = msg.fileName;
+        card.innerHTML = `
+          <div>📄</div>
+          <div class="file-details">
+            <div class="file-name"></div>
+            <div class="file-size"></div>
+          </div>
+          <div class="file-download">İndir</div>
+        `;
+        card.querySelector('.file-name').textContent = msg.fileName;
+        card.querySelector('.file-size').textContent = formatBytes(msg.fileSize);
+        bubble.appendChild(card);
+      }
+
+      appendMeta(bubble, msg.time, msg.isMe);
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      scrollToBottom();
+    });
+
+    socket.on('typing', ({ username, isTyping }) => {
+      if (isTyping) typingUsers.add(username);
+      else typingUsers.delete(username);
+      updateStatusBar();
+    });
+  </script>
+</body>
+</html>

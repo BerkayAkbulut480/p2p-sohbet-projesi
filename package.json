@@ -1,0 +1,13 @@
+{
+  "name": "p2p-sohbet",
+  "version": "1.0.0",
+  "description": "Sunucusuz Peer-to-Peer (P2P) TCP sohbet ve dosya paylaşım uygulaması",
+  "main": "peer.js",
+  "scripts": {
+    "start": "node peer.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

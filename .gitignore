@@ -1,0 +1,15 @@
+﻿# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+.env
+.env.local
+
+# Node.js
+node_modules/
+npm-debug.log*
+dist/
+build/
